@@ -59,3 +59,20 @@ jobs:
 
       - name: Summary
         run: echo "Pushed ghcr.io/$OWNER/shoplist-${{ matrix.service }}:$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: build                 # only after all 3 images are in ghcr.io
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write            # this job pushes a commit
+    steps:
+      - uses: actions/checkout@v6
+      - name: Write the new tag to Git
+        run: |
+          TAG=${GITHUB_SHA::7}
+          sed -i -E "s/^( +tag:).*/\1 \"$TAG\"/" \
+            helm/shoplist/values-registry.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions@github.com"
+          git commit -am "Deploy $TAG"
+          git pull --rebase && git push
