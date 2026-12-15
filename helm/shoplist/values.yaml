@@ -8,7 +8,7 @@ backend:
     tag: local
 
 stats:
-  replicas: 1
+  replicas: 2
   backendUrl: "http://backend:5000"
   image:
     repository: shoplist-stats
