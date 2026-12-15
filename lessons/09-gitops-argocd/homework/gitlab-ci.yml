@@ -1,0 +1,24 @@
+# gitlab-ci.yml - the lesson 8 pipeline, written for GitLab CI (on paper, not run)
+stages: [test, build]
+
+test:
+  stage: test
+  image: python:3.11                 # every job runs inside a container: pick one that has Python
+  script:
+    - python -m py_compile app/backend/*.py          # syntax check
+    - pip install -r app/backend/requirements.txt pytest
+    - cd app/backend && python -m pytest -v          # unit tests
+
+build:
+  stage: build                       # starts only after every job in "test" passed
+  image: docker:27
+  services: [docker:27-dind]         # Docker inside Docker, to build images in a container
+  parallel:
+    matrix:
+      - SERVICE: [backend, stats, frontend]          # 3 copies of this job, one per service
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - IMAGE="$CI_REGISTRY_IMAGE/shoplist-$SERVICE"
+    - docker build -t "$IMAGE:$CI_COMMIT_SHORT_SHA" -t "$IMAGE:latest" "app/$SERVICE"
+    - docker push "$IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker push "$IMAGE:latest"
